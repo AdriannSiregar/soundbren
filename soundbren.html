@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tebak Suara Misterius</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #ec4899;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 500px;
+            perspective: 1000px;
+        }
+
+        /* Card Styles */
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            text-align: center;
+            transition: transform 0.6s ease, opacity 0.6s ease;
+            position: relative;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #334155;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            transition: width 0.4s ease;
+        }
+
+        /* Header */
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #818cf8, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .score-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            background: rgba(99, 102, 241, 0.2);
+            border: 1px solid var(--primary);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        /* Voice Button */
+        .voice-btn {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: none;
+            cursor: pointer;
+            margin: 20px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .voice-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.7);
+        }
+
+        .voice-btn:active {
+            transform: scale(0.95);
+        }
+
+        .voice-btn svg {
+            fill: white;
+            width: 40px;
+            height: 40px;
+        }
+
+        .pulse {
+            animation: pulse-animation 1.5s infinite;
+        }
+
+        @keyframes pulse-animation {
+            0% { box-shadow: 0 0 0 0px rgba(99, 102, 241, 0.7); }
+            100% { box-shadow: 0 0 0 25px rgba(99, 102, 241, 0); }
+        }
+
+        /* Options Grid */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .option-btn {
+            background: #334155;
+            border: 2px solid transparent;
+            color: var(--text);
+            padding: 15px 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: #475569;
+        }
+
+        .option-btn.correct {
+            background: var(--success) !important;
+            border-color: #4ade80;
+            color: white;
+            animation: bounce 0.5s ease;
+        }
+
+        .option-btn.wrong {
+            background: var(--error) !important;
+            border-color: #f87171;
+            color: white;
+            animation: shake 0.4s ease;
+        }
+
+        /* Animations */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        /* Result Screen */
+        .final-score {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            color: var(--secondary);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        /* Mobile specific adjustments */
+        @media (max-width: 400px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Main Menu -->
+    <div id="start-screen" class="card">
+        <h1>Tebak Suara Misterius</h1>
+        <p style="margin-bottom: 25px; color: #94a3b8;">Dengarkan kata yang diucapkan dan tebak kata tersebut dengan benar!</p>
+        <div class="voice-btn" style="margin: 0 auto 30px;">
+            <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+        </div>
+        <button class="btn-primary" onclick="game.start()">Mulai Permainan</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="card hidden">
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+        
+        <div class="score-badge">Skor: <span id="current-score">0</span></div>
+        <p id="question-info" style="font-size: 0.9rem; color: #94a3b8; margin-bottom: 10px;">Soal 1 dari 10</p>
+        
+        <p style="margin-bottom: 10px;">Tekan untuk mendengar:</p>
+        <button id="play-voice" class="voice-btn">
+            <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        </button>
+
+        <div class="options-grid" id="options-container">
+            <!-- Options will be generated here -->
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="card hidden">
+        <h1>Permainan Selesai!</h1>
+        <p style="color: #94a3b8; margin-top: 10px;">Skor Akhir Kamu:</p>
+        <div class="final-score" id="final-score-val">0</div>
+        <p id="feedback-msg" style="margin-bottom: 20px; font-weight: 500;"></p>
+        <button class="btn-primary" onclick="game.restart()">Main Lagi</button>
+    </div>
+</div>
+
+<script>
+    const questionsPool = [
+        { word: "Kucing", options: ["Kucing", "Kancing", "Kuping", "Kuning"] },
+        { word: "Matahari", options: ["Matahari", "Matador", "Mata kaki", "Materi"] },
+        { word: "Gajah", options: ["Gajah", "Gagah", "Galah", "Gaji"] },
+        { word: "Pelangi", options: ["Pelangi", "Pelatih", "Pelayan", "Pening"] },
+        { word: "Komputer", options: ["Komputer", "Kompiler", "Kompas", "Koper"] },
+        { word: "Sepeda", options: ["Sepeda", "Sepatu", "Sepele", "Sepeda motor"] },
+        { word: "Jeruk", options: ["Jeruk", "Jerawat", "Jarak", "Jaraka"] },
+        { word: "Bintang", options: ["Bintang", "Benteng", "Banteng", "Banting"] },
+        { word: "Hujan", options: ["Hujan", "Hutan", "Huni", "Hunian"] },
+        { word: "Pesawat", options: ["Pesawat", "Perawat", "Pesilat", "Pecat"] },
+        { word: "Gunung", options: ["Gunung", "Gudang", "Guntung", "Gundul"] },
+        { word: "Harimau", options: ["Harimau", "Halimun", "Harmoni", "Harian"] }
+    ];
+
+    class Game {
+        constructor() {
+            this.currentQuestionIndex = 0;
+            this.score = 0;
+            this.totalQuestions = 10;
+            this.questions = [];
+            this.isAnswering = false;
+            this.synth = window.speechSynthesis;
+            
+            this.initElements();
+            this.attachEvents();
+        }
+
+        initElements() {
+            this.screens = {
+                start: document.getElementById('start-screen'),
+                game: document.getElementById('game-screen'),
+                result: document.getElementById('result-screen')
+            };
+            this.progressBar = document.getElementById('progress-bar');
+            this.optionsContainer = document.getElementById('options-container');
+            this.playBtn = document.getElementById('play-voice');
+            this.currentScoreEl = document.getElementById('current-score');
+            this.questionInfoEl = document.getElementById('question-info');
+            this.finalScoreEl = document.getElementById('final-score-val');
+            this.feedbackMsgEl = document.getElementById('feedback-msg');
+        }
+
+        attachEvents() {
+            this.playBtn.addEventListener('click', () => this.speakCurrentWord());
+        }
+
+        start() {
+            // Shuffle and pick 10 questions
+            this.questions = [...questionsPool].sort(() => 0.5 - Math.random()).slice(0, this.totalQuestions);
+            this.currentQuestionIndex = 0;
+            this.score = 0;
+            this.updateScoreUI();
+            this.showScreen('game');
+            this.loadQuestion();
+        }
+
+        loadQuestion() {
+            this.isAnswering = false;
+            const q = this.questions[this.currentQuestionIndex];
+            
+            // Update UI Info
+            this.questionInfoEl.innerText = `Soal ${this.currentQuestionIndex + 1} dari ${this.totalQuestions}`;
+            const progress = (this.currentQuestionIndex / this.totalQuestions) * 100;
+            this.progressBar.style.width = `${progress}%`;
+
+            // Clear and generate options
+            this.optionsContainer.innerHTML = '';
+            const shuffledOptions = [...q.options].sort(() => 0.5 - Math.random());
+            
+            shuffledOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => this.checkAnswer(opt, btn);
+                this.optionsContainer.appendChild(btn);
+            });
+
+            // Auto speak on first load of question
+            setTimeout(() => this.speakCurrentWord(), 500);
+        }
+
+        speakCurrentWord() {
+            if (this.synth.speaking) return;
+            
+            const q = this.questions[this.currentQuestionIndex];
+            const utterance = new SpeechSynthesisUtterance(q.word);
+            utterance.lang = 'id-ID';
+            utterance.pitch = 0.8; // Membuat suara sedikit "misterius"
+            utterance.rate = 0.9;
+
+            utterance.onstart = () => this.playBtn.classList.add('pulse');
+            utterance.onend = () => this.playBtn.classList.remove('pulse');
+
+            this.synth.speak(utterance);
+        }
+
+        checkAnswer(selected, btn) {
+            if (this.isAnswering) return;
+            this.isAnswering = true;
+
+            const q = this.questions[this.currentQuestionIndex];
+            const allBtns = this.optionsContainer.querySelectorAll('.option-btn');
+
+            if (selected === q.word) {
+                btn.classList.add('correct');
+                this.score += 10;
+                this.updateScoreUI();
+            } else {
+                btn.classList.add('wrong');
+                // Show correct answer
+                allBtns.forEach(b => {
+                    if (b.innerText === q.word) b.classList.add('correct');
+                });
+            }
+
+            // Disable all buttons
+            allBtns.forEach(b => b.disabled = true);
+
+            // Move to next question after delay
+            setTimeout(() => {
+                this.currentQuestionIndex++;
+                if (this.currentQuestionIndex < this.totalQuestions) {
+                    this.loadQuestion();
+                } else {
+                    this.endGame();
+                }
+            }, 1500);
+        }
+
+        updateScoreUI() {
+            this.currentScoreEl.innerText = this.score;
+        }
+
+        endGame() {
+            this.progressBar.style.width = `100%`;
+            this.finalScoreEl.innerText = this.score;
+            
+            let feedback = "";
+            if (this.score === 100) feedback = "Luar Biasa! Telinga Anda sangat tajam! 🏆";
+            else if (this.score >= 70) feedback = "Hebat! Pendengaran Anda sangat baik. 🌟";
+            else if (this.score >= 40) feedback = "Cukup Bagus! Ayo coba lagi. 👍";
+            else feedback = "Jangan Menyerah! Teruslah berlatih. 💪";
+            
+            this.feedbackMsgEl.innerText = feedback;
+            this.showScreen('result');
+        }
+
+        restart() {
+            this.start();
+        }
+
+        showScreen(screenKey) {
+            Object.keys(this.screens).forEach(key => {
+                this.screens[key].classList.add('hidden');
+            });
+            this.screens[screenKey].classList.remove('hidden');
+        }
+    }
+
+    // Initialize Game
+    const game = new Game();
+</script>
+
+</body>
+</html>
